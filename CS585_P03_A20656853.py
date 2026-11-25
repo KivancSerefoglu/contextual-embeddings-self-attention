@@ -1,6 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
+import random
+import gensim.downloader as gsd
+import argparse
+
 
 
 EMBEDDING_FILE = "embeddings/embeddings_D50.txt"
@@ -117,6 +121,22 @@ def plot_embeddings(word, neighbors, embeddings, embedding_file=EMBEDDING_FILE):
 
 # TODO: load static embeddings (gensim, "word2vec-google-news-300")
 
+def load_static_embeddings():
+
+    model = gsd.load("word2vec-google-news-300")
+
+    # For demonstration, pick two random words from the vocabulary.
+    # For simplicity, look only at a subset of lowercase alphabetic words
+    # to avoid phrases, numbers, and cases like "Wal_Mart".
+    word_candidates = [w for w in model.index_to_key if w.isalpha() and w.islower()]
+    random_word1, random_word2 = random.sample(word_candidates, 2)
+
+    # Cosine similarity between the two word vectors.
+    similarity = model.similarity(random_word1, random_word2)
+    print(f"Words: '{random_word1}' and '{random_word2}'")
+    print(f"Cosine similarity: {similarity:.4f}")
+
+
 # TODO: ask the user for a sentence and tokenize it on white space
 
 # TODO: check all tokens are in the embeddings; otherwise print
@@ -137,6 +157,7 @@ def plot_embeddings(word, neighbors, embeddings, embedding_file=EMBEDDING_FILE):
 
 def main():
     pass
+    
 
 
 if __name__ == "__main__":
