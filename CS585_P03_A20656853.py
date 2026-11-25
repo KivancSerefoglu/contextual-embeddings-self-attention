@@ -128,15 +128,20 @@ def load_static_embeddings():
     return model
 
 
-# TODO: ask the user for a sentence and tokenize it on white space
-# TODO: check all tokens are in the embeddings; otherwise print
-#       "Embeddings for some tokens are not available. Run the program
-#       again and try a different sentence" and exit
+
+
+
 def ask_sentence(model):
+
+    # TODO: ask the user for a sentence and tokenize it on white space
 
     sentence = input("Input sentence: ")
 
     tokens = sentence.split()
+
+    # TODO: check all tokens are in the embeddings; otherwise print
+    #       "Embeddings for some tokens are not available. Run the program
+    #       again and try a different sentence" and exit
 
     for token in tokens:
         if token not in model:
@@ -144,16 +149,40 @@ def ask_sentence(model):
             "again and try a different sentence")
             raise SystemExit(1)
 
-    return tokens
-
 
     
 
+    return tokens
+
+
+ # TODO: show the numbered word menu (with EXIT) and let the user pick WORD
+
+def choose_word(tokens):
+
+    print("\nWhich word do you want to analyze?")
+
+    for i, token in enumerate(tokens, start=1):
+        print(f"[{i}] {token}")
+
+    exit_option = len(tokens) + 1
+    print(f"[{exit_option}] EXIT")
+
+    while True:
+        choice = input("Your choice: ").strip()
+
+        if choice.isdigit() and 1 <= int(choice) <= exit_option:
+            choice = int(choice)
+
+            if choice == exit_option:
+                return None
+
+            # Return the position, not the word (tokens can repeat)
+            return choice - 1
+
+        print(f"Please enter a number between 1 and {exit_option}.")
 
 
 
-
-# TODO: show the numbered word menu (with EXIT) and let the user pick WORD
 
 # TODO: simplified self-attention (sequential; Q and K via PCA/t-SNE at
 #       ~10% of D; V = static embedding)
@@ -169,6 +198,16 @@ def main():
 
     model = load_static_embeddings()
     tokens = ask_sentence(model)
+
+    # Keep showing the menu until the user picks EXIT
+    while True:
+        index = choose_word(tokens)
+
+        if index is None:
+            break
+
+        word = tokens[index]
+        print(f"WORD: {word}")
     
 
 
