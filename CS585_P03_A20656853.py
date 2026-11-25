@@ -183,9 +183,53 @@ def choose_word(tokens):
 
 
 
-
 # TODO: simplified self-attention (sequential; Q and K via PCA/t-SNE at
 #       ~10% of D; V = static embedding)
+def build_projections(model):
+
+    # No query / key weight matrices: use PCA projections instead.
+    # Fit them on two different slices of the vocabulary so that the
+    # query and key spaces differ (like W_Q != W_K).
+    qk_dim = round(0.10 * model.vector_size)
+
+    query_pca = PCA(n_components=qk_dim).fit(model.vectors[:10000])
+    key_pca = PCA(n_components=qk_dim).fit(model.vectors[10000:20000])
+
+    return query_pca, key_pca
+
+
+def self_attention(tokens, model, query_pca, key_pca):
+
+    static = np.array([model[token] for token in tokens])
+
+    queries = query_pca.transform(static)
+    keys = key_pca.transform(static)
+    values = static  # identity value matrix
+
+    n = len(tokens)
+    d_k = keys.shape[1]
+
+    contextualized = np.zeros_like(static)
+    attention = np.zeros((n, n))
+
+    # Sequential: one token at a time
+    for i in range(n):
+        scores = np.zeros(n)
+
+        for j in range(n):
+            scores[j] = np.dot(queries[i], keys[j]) / np.sqrt(d_k)
+
+        # Softmax (subtract the max for numerical stability)
+        weights = np.exp(scores - np.max(scores))
+        weights = weights / np.sum(weights)
+
+        attention[i] = weights
+
+        for j in range(n):
+            contextualized[i] += weights[j] * values[j]
+
+    return contextualized, attention
+
 
 # TODO: 3 static neighbors of static WORD, 3 static neighbors of
 #       contextualized WORD
@@ -197,7 +241,13 @@ def choose_word(tokens):
 def main():
 
     model = load_static_embeddings()
+    query_pca, key_pca = build_projections(model)
+
     tokens = ask_sentence(model)
+
+    contextualized, attention = self_attention(
+        tokens, model, query_pca, key_pca
+    )
 
     # Keep showing the menu until the user picks EXIT
     while True:
@@ -208,6 +258,18 @@ def main():
 
         word = tokens[index]
         print(f"WORD: {word}")
+
+        static_vector = model[word]
+        context_vector = contextualized[index]
+
+        print("\nAttention weights:")
+        for token, weight in zip(tokens, attention[index]):
+            print(f"  {token}: {weight:.4f}")
+
+        print(
+            "Cosine similarity (static vs. contextualized): "
+            f"{cosine_similarity(static_vector, context_vector):.4f}"
+        )
     
 
 
