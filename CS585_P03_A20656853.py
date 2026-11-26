@@ -233,6 +233,28 @@ def self_attention(tokens, model, query_pca, key_pca):
 
 # TODO: 3 static neighbors of static WORD, 3 static neighbors of
 #       contextualized WORD
+def find_vector_neighbors(vector, model, k, exclude=()):
+
+    # Same idea as PA2's find_nearest_neighbors, but it takes a vector
+    # (so it also works for the contextualized one) and computes all
+    # cosine similarities at once instead of looping over 3M words
+    similarities = model.cosine_similarities(vector, model.vectors)
+    order = np.argsort(-similarities)
+
+    neighbors = []
+    for i in order:
+        other_word = model.index_to_key[i]
+
+        if other_word in exclude:
+            continue
+
+        neighbors.append((other_word, float(similarities[i])))
+
+        if len(neighbors) == k:
+            break
+
+    return neighbors
+
 
 # TODO: single 3D plot of static WORD, contextualized WORD, and both
 #       neighbor sets
@@ -270,6 +292,21 @@ def main():
             "Cosine similarity (static vs. contextualized): "
             f"{cosine_similarity(static_vector, context_vector):.4f}"
         )
+
+        static_neighbors = find_vector_neighbors(
+            static_vector, model, 3, exclude={word}
+        )
+        context_neighbors = find_vector_neighbors(
+            context_vector, model, 3, exclude={word}
+        )
+
+        print("\nStatic WORD embedding - static nearest neighbors:")
+        for neighbor, similarity in static_neighbors:
+            print(f"  {neighbor}: {similarity:.6f}")
+
+        print("\nContextualized WORD embedding - static nearest neighbors:")
+        for neighbor, similarity in context_neighbors:
+            print(f"  {neighbor}: {similarity:.6f}")
     
 
 
