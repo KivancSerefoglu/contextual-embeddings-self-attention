@@ -258,6 +258,76 @@ def find_vector_neighbors(vector, model, k, exclude=()):
 
 # TODO: single 3D plot of static WORD, contextualized WORD, and both
 #       neighbor sets
+def plot_contextualized(word, static_vector, context_vector,
+                        static_neighbors, context_neighbors, model):
+
+    # Same structure as PA2's plot_embeddings, but with 4 groups
+    labels = (
+        [f"{word} (static)", f"{word} (contextualized)"]
+        + [neighbor for neighbor, _ in static_neighbors]
+        + [neighbor for neighbor, _ in context_neighbors]
+    )
+
+    vectors = np.array(
+        [static_vector, context_vector]
+        + [model[neighbor] for neighbor, _ in static_neighbors]
+        + [model[neighbor] for neighbor, _ in context_neighbors]
+    )
+
+    # Reduce all points together to 3D using PCA
+    pca = PCA(n_components=3)
+    coordinates = pca.fit_transform(vectors)
+
+    k = len(static_neighbors)
+    groups = [
+        (slice(0, 1), "red", 140, "Static WORD"),
+        (slice(1, 2), "green", 140, "Contextualized WORD"),
+        (slice(2, 2 + k), "blue", 60, "Static WORD neighbors"),
+        (slice(2 + k, len(labels)), "orange", 60,
+         "Contextualized WORD neighbors"),
+    ]
+
+    fig = plt.figure(figsize=(10, 8))
+    ax = fig.add_subplot(111, projection="3d")
+
+    for rows, color, size, label in groups:
+        ax.scatter(
+            coordinates[rows, 0],
+            coordinates[rows, 1],
+            coordinates[rows, 2],
+            c=color,
+            s=size,
+            label=label
+        )
+
+    # Add word labels
+    for i, text in enumerate(labels):
+        ax.text(
+            coordinates[i, 0],
+            coordinates[i, 1],
+            coordinates[i, 2],
+            text,
+            fontsize=10
+        )
+
+    ax.set_xlabel("Dimension 1")
+    ax.set_ylabel("Dimension 2")
+    ax.set_zlabel("Dimension 3")
+
+    ax.set_title(
+        f"Static vs. contextualized embedding of '{word}'\n"
+        "Embeddings: word2vec-google-news-300"
+    )
+
+    ax.legend()
+
+    plt.tight_layout()
+
+    # Save a copy for the report
+    plt.savefig(f"plot_{word}.png", dpi=150)
+
+    plt.show()
+
 
 
 def main():
@@ -307,6 +377,9 @@ def main():
         print("\nContextualized WORD embedding - static nearest neighbors:")
         for neighbor, similarity in context_neighbors:
             print(f"  {neighbor}: {similarity:.6f}")
+
+        plot_contextualized(word, static_vector, context_vector,
+                            static_neighbors, context_neighbors, model)
     
 
 
